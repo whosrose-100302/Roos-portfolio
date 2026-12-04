@@ -1,0 +1,23 @@
+Package: roundR
+Type: Package
+Title: Round Numeric Values to the Nearest Integer
+Version: 0.0.1
+Authors@R:
+    person(
+      "Roos", 
+      "Mulder",
+      email = "r.j.mulder@uu.nl",
+      role = c("aut", "cre")
+    )
+Description: By default, R rounds numeric values to even integers, following 
+    the IEC 60559 standard. This package offers alternative functionality to 
+    round to the closest integer.
+License: MIT + file LICENSE
+Encoding: UTF-8
+LazyData: true
+Roxygen: list(markdown = TRUE)
+Config/roxygen2/version: 8.1.1
+Suggests:
+    roxygen2
+Imports: 
+    dplyr
