@@ -1,0 +1,42 @@
+MODEL 1: FULL POPULATION
+
+Call:
+lm(formula = butter ~ flow, data = data_collider)
+
+Residuals:
+     Min       1Q   Median       3Q      Max 
+-1.66089 -0.34161  0.00696  0.34505  1.64431 
+
+Coefficients:
+            Estimate Std. Error t value Pr(>|t|)    
+(Intercept) 0.039270   0.072632   0.541    0.589    
+flow        0.395734   0.007234  54.704   <2e-16 ***
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+Residual standard error: 0.501 on 4998 degrees of freedom
+Multiple R-squared:  0.3745,	Adjusted R-squared:  0.3744 
+F-statistic:  2993 on 1 and 4998 DF,  p-value: < 2.2e-16
+
+
+
+MODEL 2: SELECTED SAMPLE
+
+Call:
+lm(formula = butter ~ flow, data = subsample)
+
+Residuals:
+     Min       1Q   Median       3Q      Max 
+-1.44312 -0.28617 -0.00708  0.29168  1.70810 
+
+Coefficients:
+            Estimate Std. Error t value Pr(>|t|)    
+(Intercept)  5.45700    0.40510  13.471   <2e-16 ***
+flow        -0.05590    0.03521  -1.587    0.113    
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+Residual standard error: 0.4332 on 685 degrees of freedom
+Multiple R-squared:  0.003665,	Adjusted R-squared:  0.002211 
+F-statistic:  2.52 on 1 and 685 DF,  p-value: 0.1129
+

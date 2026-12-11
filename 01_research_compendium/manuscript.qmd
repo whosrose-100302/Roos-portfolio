@@ -1,0 +1,146 @@
+---
+title: "MLaRPiS: Berksons bias"
+author: "Roos Mulder"
+format:
+  pdf:
+    documentclass: article
+    papersize: a4
+    fontsize: 11pt
+    number-sections: true
+    colorlinks: true
+    geometry:
+      - margin=2.5cm
+bibliography: reference.bib
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+------------------------------------------------------------------------
+
+## Causal inference
+
+Causal inference is a way of thinking about effects. An often used equation in causal inference is the following. 
+$$ACE = E[Y(1) - Y(0)]$${#eq-ace}
+
+In  @eq-ace, the average causal effect is expressed.
+To read more about causal inference, check out the writings of Rubin, for example @rubin1974
+
+## Berksons bias
+
+In Berksons paradox, we obtain contradictory estimates, depending on whether or not we control for a certain variable. "Controlling for" a covariate here means sampling units with a certain value on that covariate (either a collider, a mediator, or a confounder). Contradictory in this case means that we find an effect with one way of sampling, and no effect/a flipped effect with another way of sampling. This paradox can occur when the variable we control/don't control for is a confounder, a mediator, or a collider. This "paradox" is not really a paradox, and can be made clear using DAGs.
+
+## An example
+
+My example: Researchers are interested in the effect of flower size `flow` on the number of butterflies `butter` in gardens. The collider here is garden vibes `g`. `Flow` positively affects `g` (3.5, the bigger the flowers in a garden, the better the vibes), `flow` positively affects `butter` (0.4, the bigger the flowers in a garden, the more butterflies there are), `butter` positively affects `g` (2.5, the more butterflies in a garden, the better the vibes of the garden). (this assumes both big flowers and butterflies are pleasant to be around). In @fig-dag, you can see a DAG for this model. 
+
+![Directed acyclic graph illustrating the causal relationships between flower size, number of butterflies, and garden vibes.](figures/DAG.png){#fig-dag}
+
+
+### Simulating data
+
+I simulated data for this example: The causal effect (CE) here is 0.4 With the spurious opened path (by conditioning on the collider g), the estimate will be cancelled out or reversed. This is because the two paths into the collider are both positive. When controlling for the collider, they open up a negative spurious association. Depending on the strength of this negative spurious association, it might lower, cancel out, or flip the CE estimate. Here, not controlling for the collider would lead to the correct estimate of the causal effect. Controlling for the collider would lead to an incorrect estimate. The reason we call this a "paradox" is because the effect disappears or reverses depending on how you sample. If an effect is simply increased or decreased depending on how you sample, then it is simply bias.
+
+The data-generating mechanism can be expressed as the following equations, @eq-flow, @eq-butter, and @eq-g.
+
+$$flow_i \sim N(10,1)$${#eq-flow} 
+$$butter_i = 0.4 flow_i + \epsilon_{bi}, \epsilon_{bi} \sim N(0,0.5)$${#eq-butter} 
+$$g_i = 3.5 flow_i + 2.5 butter_i + \epsilon_{gi}, \epsilon_{gi} \sim N(0,0.1)$${#eq-g}
+
+```{r}
+library(tidyverse)
+
+set.seed(100302) 
+n <- 5000 
+flow <- rnorm(n, 10, 1)
+butter <- 0.4*flow + rnorm(n,0,0.5)
+g <- 3.5*flow + 2.5*butter + rnorm(n,0,0.1)
+
+data_collider <- data.frame(flow, butter, g)
+
+```
+
+### Estimating models
+
+#### Model 1: full dataset
+
+The causal conclusion for the first model would be: every unit increase in flower size in a garden leads to an increase of 0.4 in the number of butterflies. This conclusion is correct (we don't control for the collider).
+
+```{r}
+# estimating on the full data (all gardens included)
+# the true causal effect
+model_trueCE <- lm(butter ~ flow, data = data_collider)
+summary(model_trueCE)
+# the effect we get here is 0.395734, significant
+# this is very close to the true causal effect (0.4)
+
+```
+
+Let's visualize it. In @fig-full, we can see a positive slope (not controlling for the collider, 0.4).
+
+```{r}
+#| label: fig-full
+#| fig-cap: "Relationship between flower size and number of butterflies in the full population."
+plot1 <- ggplot(data = data_collider, 
+               mapping = aes(x = flow, y = butter)) + geom_point()
+plot1
+```
+
+#### Model 2: Berksons bias
+
+The causal conclusion for the second model would be: flower size does not causally affect number of butterflies in gardens, This conclusion is incorrect (we controlled for the collider through sampling). Because the effect was present/not present depending on how we sampled, this is an example of Berksons paradox.
+
+```{r}
+# subsampling only gardens above a certain vibe score (>50)
+subsample <- data_collider |>
+  filter(g > 50)
+model_collbias <- lm(butter ~ flow, data = subsample)
+summary(model_collbias)
+# the effect we get now is -0.05590, non-significant
+# controlling for the collider through sampling indeed canceled out the association
+# the direction flipped, but it is no longer significant
+```
+
+Let's visualize this. In @fig-selected, we can see the negative slope for the 
+blue-green subsample(controlling for the collider, -0.06). 
+
+```{r}
+#| label: fig-selected
+#| fig-cap: "Relationship between flower size and number of butterflies in the selected sample (g > 50)."
+
+# adding an indicator variable for high g
+# giving them a one on high_g if g is >50 (quite a high score, i know)
+# if else, they get a 0 on high_g
+data_collider <- data_collider |>
+  mutate(high_g = if_else(g > 50, 1, 0))
+
+plot2 <- ggplot(data = data_collider, 
+               mapping = aes(x = flow, y = butter,
+                             colour = as.factor(high_g))) + 
+  geom_point(alpha = 0.6) +
+  geom_smooth(method = "lm", se = FALSE)
+plot2
+```
+
+```{r}
+# saving stuff
+
+# save(data_collider, file = "data.Rdata")
+
+#capture.output({
+
+ # cat("MODEL 1: FULL POPULATION\n")
+  # print(summary(model_trueCE))
+
+  # cat("\n\nMODEL 2: SELECTED SAMPLE\n")
+  # print(summary(model_collbias))
+
+# }, file = "results_output/output_models.txt")
+
+# ggsave(filename = "results_output/figure2.png",
+      # plot = plot1, width = 8, height = 6, dpi = 300)
+# ggsave(filename = "results_output/figure3.png",
+      # plot = plot2, width = 8, height = 6, dpi = 300)
+```
+
